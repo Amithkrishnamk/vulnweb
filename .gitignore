@@ -1,0 +1,11 @@
+# Logs & uploads
+uploads/*
+!.gitkeep
+*.log
+
+# Node modules
+node_modules/
+
+# OS metadata
+.DS_Store
+Thumbs.db
