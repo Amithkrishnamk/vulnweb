@@ -91,17 +91,17 @@ function renderHeader(title, user = null, flash = null) {
 </head>
 <body>
 <div class="main-wrapper">
-${user ? renderNavbar(user) : ''}
+${renderNavbar(user)}
 <div class="container py-4">
 ${flash ? `<div class="alert alert-${flash.type} alert-dismissible fade show" role="alert"><i class="bi bi-info-circle me-2"></i>${escapeHtml(flash.msg)}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>` : ''}
 `;
 }
 
 function renderNavbar(user) {
-    const isAdmin = user.role_id === 1;
+    const isAdmin = user && user.role_id === 1;
     return `<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
   <div class="container">
-    <a class="navbar-brand d-flex align-items-center" href="/dashboard.php">
+    <a class="navbar-brand d-flex align-items-center" href="/home.php">
       <span class="brand-icon"><i class="bi bi-shield-lock-fill"></i></span>
       <span>Employee Hub</span>
     </a>
@@ -110,7 +110,8 @@ function renderNavbar(user) {
     </button>
     <div class="collapse navbar-collapse" id="navContent">
       <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-        <li class="nav-item"><a class="nav-link active" href="/dashboard.php"><i class="bi bi-speedometer2 me-1"></i> Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" href="/home.php"><i class="bi bi-house-door me-1"></i> Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="/dashboard.php"><i class="bi bi-speedometer2 me-1"></i> Dashboard</a></li>
         <li class="nav-item"><a class="nav-link" href="/directory.php"><i class="bi bi-people me-1"></i> Directory</a></li>
         <li class="nav-item"><a class="nav-link" href="/documents.php"><i class="bi bi-file-earmark-text me-1"></i> Documents</a></li>
         ${isAdmin ? `<li class="nav-item dropdown">
@@ -128,16 +129,21 @@ function renderNavbar(user) {
         </li>` : ''}
       </ul>
       <div class="d-flex align-items-center gap-3">
-        <span class="text-light small d-none d-md-inline"><i class="bi bi-person-circle me-1"></i><strong>${escapeHtml(user.employee_code)}</strong> (${escapeHtml(user.first_name)})</span>
-        <div class="dropdown">
-          <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">Account</button>
-          <ul class="dropdown-menu dropdown-menu-end">
-            <li><a class="dropdown-item" href="/profile.php?id=${user.employee_id}"><i class="bi bi-person me-2"></i>My Profile</a></li>
-            <li><a class="dropdown-item" href="/change_password.php"><i class="bi bi-key me-2"></i>Change Password</a></li>
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item text-danger" href="/logout.php"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
-          </ul>
-        </div>
+        ${user ? `
+          <span class="text-light small d-none d-md-inline"><i class="bi bi-person-circle me-1"></i><strong>${escapeHtml(user.employee_code)}</strong> (${escapeHtml(user.first_name)})</span>
+          <div class="dropdown">
+            <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">Account</button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="/profile.php?id=${user.employee_id}"><i class="bi bi-person me-2"></i>My Profile</a></li>
+              <li><a class="dropdown-item" href="/change_password.php"><i class="bi bi-key me-2"></i>Change Password</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item text-danger" href="/logout.php"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+            </ul>
+          </div>
+        ` : `
+          <a href="/index.php" class="btn btn-outline-light btn-sm"><i class="bi bi-box-arrow-in-right me-1"></i>Sign In</a>
+          <a href="/register.php" class="btn btn-primary btn-sm"><i class="bi bi-person-plus me-1"></i>Register</a>
+        `}
       </div>
     </div>
   </div>
@@ -163,7 +169,7 @@ function renderFooter() {
 // Request Handler
 const server = http.createServer((req, res) => {
     const parsedUrl = url.parse(req.url, true);
-    const pathname = parsedUrl.pathname === '/' ? '/index.php' : parsedUrl.pathname;
+    const pathname = parsedUrl.pathname;
     const session = getSession(req);
 
     // Static Assets
@@ -183,6 +189,78 @@ const server = http.createServer((req, res) => {
     req.on('end', () => {
         const post = querystring.parse(body);
 
+        // ROUTE: Home / Landing Page
+        if (pathname === '/' || pathname === '/home.php') {
+            res.writeHead(200, { 'Content-Type': 'text/html' });
+            res.write(renderHeader('Home', session));
+            res.write(`
+<div class="row align-items-center py-5">
+    <div class="col-lg-6 mb-4 mb-lg-0">
+        <span class="badge bg-primary px-3 py-2 rounded-pill mb-3 fw-normal">
+            <i class="bi bi-shield-check me-1"></i> Corporate Management &amp; Training Platform
+        </span>
+        <h1 class="display-4 fw-extrabold text-dark tracking-tight mb-3">
+            Employee Hub Portal
+        </h1>
+        <p class="lead text-secondary mb-4">
+            A consolidated corporate environment for staff directory lookup, document management, department administration, and security awareness.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+            ${session ? `
+                <a href="/dashboard.php" class="btn btn-primary btn-lg px-4 fw-semibold shadow-sm">
+                    <i class="bi bi-speedometer2 me-2"></i>Go to Dashboard
+                </a>
+            ` : `
+                <a href="/index.php" class="btn btn-primary btn-lg px-4 fw-semibold shadow-sm">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Sign In to Portal
+                </a>
+                <a href="/register.php" class="btn btn-outline-secondary btn-lg px-4 fw-semibold">
+                    <i class="bi bi-person-plus me-2"></i>Create Account
+                </a>
+            `}
+        </div>
+    </div>
+    <div class="col-lg-6 text-center">
+        <div class="card hub-card border-0 p-4 bg-white shadow-lg rounded-4">
+            <div class="p-4 bg-light rounded-3 mb-3">
+                <i class="bi bi-building-gear display-1 text-primary"></i>
+            </div>
+            <h4 class="fw-bold mb-2">Corporate Portal Features</h4>
+            <p class="text-muted small mb-0">Role-based security, document governance, staff directory, and real-time event logging.</p>
+        </div>
+    </div>
+</div>
+
+<hr class="my-5">
+
+<div class="row g-4 mb-5">
+    <div class="col-md-4">
+        <div class="card hub-card h-100 p-4 border-0 shadow-sm text-center">
+            <div class="mb-3 text-primary"><i class="bi bi-people-fill display-5"></i></div>
+            <h5 class="fw-bold">Employee Directory</h5>
+            <p class="text-muted small mb-0">Browse company staff profiles, search team members by department, and view contact details.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card hub-card h-100 p-4 border-0 shadow-sm text-center">
+            <div class="mb-3 text-success"><i class="bi bi-folder-check display-5"></i></div>
+            <h5 class="fw-bold">Document Management</h5>
+            <p class="text-muted small mb-0">Upload, categorize, and securely access corporate forms, HR policies, and training materials.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card hub-card h-100 p-4 border-0 shadow-sm text-center">
+            <div class="mb-3 text-warning"><i class="bi bi-shield-lock-fill display-5"></i></div>
+            <h5 class="fw-bold">Security &amp; Governance</h5>
+            <p class="text-muted small mb-0">Built-in audit trail logging, password policy enforcement, and role-based administrative oversight.</p>
+        </div>
+    </div>
+</div>
+`);
+            res.write(renderFooter());
+            return res.end();
+        }
+
         // ROUTE: Logout
         if (pathname === '/logout.php') {
             const cookies = parseCookies(req);
@@ -199,7 +277,6 @@ const server = http.createServer((req, res) => {
             }
 
             let errorMsg = '';
-            let successMsg = '';
 
             if (req.method === 'POST') {
                 const code = (post.employee_code || '').trim();
@@ -710,8 +787,8 @@ const server = http.createServer((req, res) => {
             return res.end();
         }
 
-        // Default 404 Fallback Redirect to Dashboard
-        res.writeHead(302, { 'Location': '/dashboard.php' });
+        // Default 404 Fallback Redirect to Home
+        res.writeHead(302, { 'Location': '/home.php' });
         return res.end();
     });
 });
